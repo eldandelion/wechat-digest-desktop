@@ -19,6 +19,13 @@ A native macOS Compose Multiplatform desktop application that turns noisy WeChat
 
 Download the latest **`WeChatDigest-2.0.1.dmg`** from the [GitHub Releases](../../releases) page, open the disk image, and drag **WeChatDigest.app** into your `/Applications` folder.
 
+> [!NOTE]
+> Prebuilt releases are **ad-hoc signed** and not notarized with a paid Apple Developer ID certificate. If macOS Gatekeeper shows *"WeChatDigest is damaged and can't be opened"* after downloading from a browser, remove the quarantine attribute after copying the app into `/Applications`:
+> ```bash
+> xattr -cr /Applications/WeChatDigest.app
+> ```
+> Then launch **WeChatDigest** normally. *(Requires Apple Silicon `arm64` macOS for prebuilt CI DMGs.)*
+
 ## Building & Running from Source
 
 ### Prerequisites
@@ -35,7 +42,26 @@ Download the latest **`WeChatDigest-2.0.1.dmg`** from the [GitHub Releases](../.
 ```bash
 ./gradlew packageDmg
 ```
-The signed/packaged `.dmg` will be generated at `build/compose/binaries/main/dmg/WeChatDigest-2.0.1.dmg`.
+The packaged `.dmg` will be generated at `build/compose/binaries/main/dmg/WeChatDigest-2.0.1.dmg`.
+
+### Code Signing & Notarization (Optional)
+Obtaining a **Developer ID Application** certificate and notarizing `.dmg` builds requires a paid [Apple Developer Program](https://developer.apple.com/programs/) membership ($99/year). Without one, Compose Desktop's `packageDmg` produces an ad-hoc signed bundle (`Signature=adhoc`), so downloaded copies require `xattr -cr /Applications/WeChatDigest.app` on recipient Macs.
+
+If you have a **Developer ID Application** certificate installed, you can sign and notarize the generated app/DMG before distributing:
+```bash
+# 1. Deep-sign the app bundle with Hardened Runtime
+codesign --force --deep --options runtime --timestamp \
+  --sign "Developer ID Application: YOUR NAME (TEAM_ID)" \
+  build/compose/binaries/main/app/WeChatDigest.app
+
+# 2. Rebuild or sign the .dmg, submit for Apple notarization, and staple
+codesign --force --timestamp \
+  --sign "Developer ID Application: YOUR NAME (TEAM_ID)" \
+  build/compose/binaries/main/dmg/WeChatDigest-2.0.1.dmg
+xcrun notarytool submit build/compose/binaries/main/dmg/WeChatDigest-2.0.1.dmg \
+  --apple-id "YOUR_APPLE_ID" --team-id "TEAM_ID" --password "APP_SPECIFIC_PASSWORD" --wait
+xcrun stapler staple build/compose/binaries/main/dmg/WeChatDigest-2.0.1.dmg
+```
 
 ## Testing & AI Pipeline Evaluation Testbed
 
